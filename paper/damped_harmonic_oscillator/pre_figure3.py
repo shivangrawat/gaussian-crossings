@@ -423,8 +423,8 @@ def plot(output):
                          'font.serif': ['Computer Modern Roman'], 'pdf.fonttype': 42})
     fig, axes = plt.subplots(1, 3, figsize=(24, 7))
     colors = plt.get_cmap('tab10')
-    labels = ['Mean', 'Variance', r'$\mathrm{F}^{\uparrow}_T$']
-    label_pads = [40, 50, 30]
+    labels = [r'Mean count $\mathbb{E}[N_u^{\uparrow}]$', r'Variance $\mathrm{Var}[N_u^{\uparrow}]$',
+              r'Fano factor $\mathrm{F}^{\uparrow}_T$']
     curve, curve_zeta = np.array(summary['curve']), np.array(summary['curve_zeta'])
     for j, ax in enumerate(axes):
         for k, u in enumerate(LEVELS):
@@ -440,8 +440,8 @@ def plot(output):
         ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f'{value:g}'))
         ax.xaxis.set_minor_locator(NullLocator())
         ax.yaxis.set_major_locator(MaxNLocator(4))
-        ax.set_xlabel(r'$\zeta$', fontsize=30)
-        ax.set_ylabel(labels[j], fontsize=30, rotation=0, va='center', labelpad=label_pads[j])
+        ax.set_xlabel(r'Damping ratio $\zeta$', fontsize=30)
+        ax.set_ylabel(labels[j], fontsize=30)
         ax.tick_params(axis='both', which='major', labelsize=24, width=2,
                        length=3.5, direction='out', top=False, right=False)
         for spine in ax.spines.values():
@@ -452,7 +452,7 @@ def plot(output):
     handles = [Line2D([0], [0], color=colors(k), marker='o', mfc='none', mew=2,
                       ms=10, linestyle='None', label=f'u = {u}') for k, u in enumerate(LEVELS)]
     axes[1].legend(handles=handles, loc='upper left', fontsize=24)
-    fig.tight_layout()
+    fig.tight_layout(w_pad=2)
     fig.savefig(output / 'sdho_comparison.pdf', bbox_inches='tight', pad_inches=0.035)
     plt.close(fig)
 

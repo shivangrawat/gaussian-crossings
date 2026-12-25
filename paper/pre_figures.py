@@ -618,15 +618,16 @@ def plot(output,destination):
     save(fig,destination/'upcrossing_description.pdf')
     np.savez_compressed(output/'figure1_paths.npz',t=t,paths=paths,seed=2026092701)
     # Figs. 2 and 5: mean rates follow Rice; variance rate = mean rate * F.
-    for family,name,ylabel,xlabel,floor in [('sdho','sdho_phase',r'$\zeta$',r'$u$',.01),
-                                         ('ou','OU_noise_phase',r'$\kappa$',r'$u/\sigma$',.1)]:
+    for family,name,ylabel,xlabel,floor in [('sdho','sdho_phase',r'Damping ratio $\zeta$',r'Threshold level $u$',.01),
+                                         ('ou','OU_noise_phase',r'Timescale ratio $\kappa$',r'Normalized threshold $u/\sigma$',.1)]:
         pars,levels,F = arrays[family+'_parameters'],arrays[family+'_levels'],arrays[family+'_fano']
         if family == 'sdho':
             mean = np.broadcast_to(np.exp(-levels[None,:]**2/2)/(2*PI),F.shape)
         else:
             mean = np.sqrt(pars[:,None])/.003/(2*PI)*np.exp(-levels[None,:]**2*(1+pars[:,None])/(2*pars[:,None]))
         values = [mean,mean*F,F]
-        labels = [r'$\mathbb{E}[N_u^{\uparrow}]/T$',r'$\mathrm{Var}[N_u^{\uparrow}]/T$',r'$\mathrm{F}^{\uparrow}$']
+        labels = [r'Mean rate $\mathbb{E}[N_u^{\uparrow}]/T$',r'Variance rate $\mathrm{Var}[N_u^{\uparrow}]/T$',
+                  r'Fano factor $\mathrm{F}^{\uparrow}$']
         fig,axes = plt.subplots(1,3,figsize=(24,7))
         for j,(ax,v,label) in enumerate(zip(axes,values,labels)):
             if j == 2:
@@ -639,7 +640,7 @@ def plot(output,destination):
             im = ax.pcolormesh(levels,pars,displayed,shading='nearest',cmap=cmap,norm=norm,rasterized=True)
             ax.set_xlim(levels[0],levels[-1]); ax.set_ylim(pars[0],pars[-1])
             ax.set_xlabel(xlabel)
-            ax.set_ylabel(ylabel,rotation=0,labelpad=30)
+            ax.set_ylabel(ylabel)
             ax.set_title(['Mean rate','Variance rate','Fano factor'][j],fontsize=28,pad=14)
             ax.set_box_aspect(1)
             ax.xaxis.set_major_locator(MaxNLocator(4)); ax.yaxis.set_major_locator(MaxNLocator(5))
@@ -648,7 +649,7 @@ def plot(output,destination):
                 ax.set_yticks([.01,.1,.2,.3,.4])
             panel_letter(ax,chr(97+j))
             cb=fig.colorbar(im,ax=ax,pad=.025,fraction=.047)
-            cb.set_label(label,fontsize=25,labelpad=20)
+            cb.set_label(label,labelpad=20)
             if j == 2:
                 ticks=[v for v in (.3,.5,1,2,3,5) if norm.vmin <= v <= norm.vmax]
                 cb.set_ticks(ticks); cb.ax.yaxis.set_major_formatter(FuncFormatter(lambda x,pos:f'{x:g}'))
@@ -665,16 +666,16 @@ def plot(output,destination):
     fig3.plot(output)
     shutil.copyfile(output/'sdho_comparison.pdf',destination/'sdho_comparison.pdf')
     # Fig. 4: preserve the two-row layout, palette, labels and panel lettering.
-    fig,axes = plt.subplots(2,3,figsize=(24,15))
+    fig,axes = plt.subplots(2,3,figsize=(24,13.5))
     norm = fano_norm(np.concatenate([arrays['omega_fano'].ravel(),arrays['temp_fano'].ravel()]))
     cmap = plt.get_cmap('PRGn').copy(); cmap.set_bad('.86')
-    for row,(param,key,ylabel) in enumerate([('omega','omega_fano',r'$\omega_0$'),('temp','temp_fano',r'$\vartheta$')]):
+    for row,(param,key,ylabel) in enumerate([('omega','omega_fano',r'Natural frequency $\omega_0$'),('temp','temp_fano',r'Temperature $\vartheta$')]):
         for j,zeta in enumerate((.5,1.,2.)):
             ax=axes[row,j]
             im=ax.pcolormesh(arrays['scan_levels'],arrays[param],np.ma.masked_invalid(arrays[key][j]),
                              cmap=cmap,norm=norm,shading='nearest',rasterized=True)
             ax.set_xlim(0,2); ax.set_ylim(arrays[param][0],arrays[param][-1])
-            ax.set_xlabel(r'$u$'); ax.set_ylabel(ylabel,rotation=0,labelpad=30)
+            ax.set_xlabel(r'Threshold level $u$'); ax.set_ylabel(ylabel)
             if row == 0:
                 regime=['Underdamped','Critically damped','Overdamped'][j]
                 ax.set_title(rf'$\zeta={zeta:.1f}$ ({regime})',fontsize=28,pad=18)
@@ -683,12 +684,16 @@ def plot(output,destination):
             if row == 0: ax.set_yticks([.5,2.5,5.,7.5,10.])
             panel_letter(ax,chr(97+3*row+j))
         cb=fig.colorbar(im,ax=axes[row,:].tolist(),fraction=.024,pad=.035)
-        cb.set_label(r'$\mathrm{F}^{\uparrow}$',fontsize=28,labelpad=20)
+        cb.set_label(r'Fano factor $\mathrm{F}^{\uparrow}$',labelpad=20)
         cb.set_ticks([.5,1,2]); cb.ax.yaxis.set_major_formatter(FuncFormatter(lambda x,pos:f'{x:g}'))
         cb.ax.yaxis.set_minor_locator(NullLocator())
-    fig.subplots_adjust(left=.07,right=.88,bottom=.065,top=.94,wspace=.34,hspace=.35)
-    # Reset colorbar placement after fixed panel spacing.
-    for cbax,y0 in zip(fig.axes[-2:],[.57,.075]): cbax.set_position([.92,y0,.015,.355])
+    fig.subplots_adjust(left=.07,right=.88,bottom=.07,top=.935,wspace=.34,hspace=.25)
+    # Reset colorbar placement after fixed panel spacing: align each colorbar
+    # with its row of square panels.
+    fig.canvas.draw()
+    for row,cbax in enumerate(fig.axes[-2:]):
+        p = axes[row,2].get_position()
+        cbax.set_position([.92,p.y0,.015,p.height])
     save(fig,destination/'sdho_fanos.pdf')
     # Fig. 6: exact original curve set and axis range; peaks quantified separately.
     fig,ax=plt.subplots(figsize=(10,8))
@@ -698,8 +703,8 @@ def plot(output,destination):
         ax.plot(arrays['rq_levels'],f,lw=3.5,color=color,label=label)
     ax.axhline(1,color='red',ls='--',lw=2.5)
     ax.set_xlim(0,8)
-    ax.set_xlabel(r'$u/\sigma$',fontsize=28)
-    ax.set_ylabel(r'$\mathrm{F}^{\uparrow}$',fontsize=28,rotation=0,va='center',labelpad=30)
+    ax.set_xlabel(r'Normalized threshold $u/\sigma$',fontsize=28)
+    ax.set_ylabel(r'Fano factor $\mathrm{F}^{\uparrow}$',fontsize=28)
     ax.xaxis.set_major_locator(MaxNLocator(5)); ax.yaxis.set_major_locator(MaxNLocator(6))
     ax.legend(fontsize=24,loc='best')
     fig.tight_layout()
